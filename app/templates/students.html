@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Students{% endblock %}
+{% block content %}
+<h1>Students</h1>
+<form method="post" class="row">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <label>Roll number <input name="roll_no" maxlength="20" required></label>
+  <label>Name <input name="name" maxlength="80" required></label>
+  <label>Course <select name="course_id" required>
+    {% for c in courses %}<option value="{{ c.id }}">{{ c.code }} {{ c.title }}</option>{% endfor %}
+  </select></label>
+  <button>Add student</button>
+</form>
+<table>
+  <thead><tr><th>Roll number</th><th>Name</th><th>Course</th><th></th></tr></thead>
+  <tbody>
+  {% for s in students %}
+  <tr><td>{{ s.roll_no }}</td><td>{{ s.name }}</td><td>{{ s.course }}</td>
+    <td><form method="post" action="{{ url_for('delete_student', student_id=s.id) }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <button class="quiet" aria-label="Delete {{ s.name }}">Delete</button></form></td></tr>
+  {% else %}<tr><td colspan="4">No students yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

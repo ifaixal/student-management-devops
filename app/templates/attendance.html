@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Attendance{% endblock %}
+{% block content %}
+<h1>Attendance</h1>
+<form class="row"><label>Date <input type="date" name="day" value="{{ day }}"></label><button>Show</button></form>
+<form method="post">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <input type="hidden" name="day" value="{{ day }}">
+  <table>
+    <thead><tr><th>Roll number</th><th>Name</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for s in students %}
+    <tr><td>{{ s.roll_no }}</td><td>{{ s.name }}</td><td>
+      {% for value in ['Present', 'Absent'] %}
+      <label class="inline"><input type="radio" name="status_{{ s.id }}" value="{{ value }}"{% if s.status == value %} checked{% endif %}> {{ value }}</label>
+      {% endfor %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <button>Save attendance</button>
+</form>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Dashboard</h1>
+<dl class="totals">
+  <div><dt>Students</dt><dd>{{ totals.students }}</dd></div>
+  <div><dt>Courses</dt><dd>{{ totals.courses }}</dd></div>
+  <div><dt>Present today</dt><dd>{{ totals.present }} of {{ totals.marked }} marked</dd></div>
+</dl>
+<p>The records shown are demo data and reset when a new container starts.</p>
+{% endblock %}
