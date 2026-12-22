@@ -55,3 +55,15 @@ def test_attendance_is_saved(client):
 
 def test_post_without_csrf_token_is_refused(client):
     assert client.post("/students", data={"roll_no": "X"}).status_code == 400
+
+
+@pytest.mark.parametrize("query, found, hidden", [
+    ("two", "DEMO-02", "DEMO-01"), ("demo-03", "DEMO-03", "DEMO-02")])
+def test_search_students(client, query, found, hidden):
+    page = client.get("/students", query_string={"q": query}).text
+    assert found in page
+    assert hidden not in page
+
+
+def test_search_treats_wildcards_as_text(client):
+    assert "No students match" in client.get("/students", query_string={"q": "%"}).text
