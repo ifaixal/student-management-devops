@@ -1,0 +1,72 @@
+name: Deploy to Azure
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      rollback_tag:
+        description: Known-good image tag to restore (leave empty to build main)
+        required: false
+
+concurrency:
+  group: azure-production
+
+permissions:
+  contents: read
+
+env:
+  DOCKER_IMAGE: ${{ vars.DOCKER_IMAGE }}
+
+jobs:
+  ci:
+    if: ${{ !inputs.rollback_tag }}
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: ci
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Build and push image
+        run: |
+          docker build --build-arg GIT_SHA="$GITHUB_SHA" --build-arg BUILT_BY="GitHub Actions" \
+            -t "$DOCKER_IMAGE:gha-$GITHUB_SHA" .
+          docker push "$DOCKER_IMAGE:gha-$GITHUB_SHA"
+
+  deploy:
+    needs: [ci, publish]
+    # On a rollback the first two jobs are skipped and only this one runs.
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main' &&
+          (needs.publish.result == 'success' || inputs.rollback_tag) }}
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.APP_URL }}
+    permissions:
+      contents: read
+      id-token: write   # lets the job request an OIDC token for Azure
+    env:
+      TAG: ${{ inputs.rollback_tag || format('gha-{0}', github.sha) }}
+      RESOURCE_GROUP: ${{ vars.RESOURCE_GROUP }}
+      WEBAPP_NAME: ${{ vars.WEBAPP_NAME }}
+      APP_URL: ${{ vars.APP_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the image tag
+        run: '[[ "$TAG" =~ ^(jenkins|gha)-[0-9a-f]{40}$ ]]'
+      - name: Sign in to Azure with OIDC
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Deploy
+        run: IMAGE="$DOCKER_IMAGE:$TAG" ./scripts/deploy.sh
+      - name: Verify
+        run: ./scripts/verify.sh "$APP_URL" "${TAG#*-}"
