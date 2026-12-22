@@ -6,5 +6,6 @@
   <div><dt>Courses</dt><dd>{{ totals.courses }}</dd></div>
   <div><dt>Present today</dt><dd>{{ totals.present }} of {{ totals.marked }} marked</dd></div>
 </dl>
-<p>The records shown are demo data. Open Students to search them by name or roll number.</p>
+<p><strong>Demo data only.</strong> Do not enter real student details. Records reset after every deployment.</p>
+<p>Open <a href="{{ url_for('students') }}">Students</a> to search by name or roll number.</p>
 {% endblock %}
