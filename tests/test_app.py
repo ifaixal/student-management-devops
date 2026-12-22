@@ -19,7 +19,7 @@ def post(client, page, data, url=None):
 
 def test_health_reports_commit(client):
     body = client.get("/health").get_json()
-    assert body["status"] == "healthy"
+    assert body["status"] == "broken"  # Scenario B: deliberate failure
     assert body["commit"] == "abc1234"
 
 
