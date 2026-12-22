@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+      - name: Build check
+        run: |
+          python -m compileall -q app wsgi.py
+          flask --app wsgi routes
+      - name: Run tests
+        run: pytest -v
+      - name: Check that the Docker image builds and starts
+        run: |
+          docker build --build-arg GIT_SHA="$GITHUB_SHA" --build-arg BUILT_BY=CI -t app:test .
+          docker run -d --name app -p 8000:8000 -e SECRET_KEY=ci-only app:test
+          VERIFY_INTERVAL=2 ./scripts/verify.sh http://localhost:8000 "$GITHUB_SHA"
+          docker logs app
+          docker rm -f app
