@@ -39,7 +39,7 @@ def create_app(config=None):
         DATABASE=os.environ.get(
             "DATABASE_PATH", os.path.join(tempfile.gettempdir(), "students.db")),
         SEED_DEMO_DATA=os.environ.get("SEED_DEMO_DATA", "true").lower() == "true",
-        APP_VERSION=os.environ.get("APP_VERSION", "1.0.0"),
+        APP_VERSION=os.environ.get("APP_VERSION", "1.1.0"),
         GIT_SHA=os.environ.get("GIT_SHA", "local"),
         BUILT_BY=os.environ.get("BUILT_BY", "local"),
         SESSION_COOKIE_SAMESITE="Lax",
@@ -112,11 +112,14 @@ def create_app(config=None):
     # ----------------------------------------------------------------- students
     @app.get("/students")
     def students():
+        query = request.args.get("q", "").strip()[:80]
         rows = db().execute(
             """SELECT s.*, c.code AS course FROM students s
-               JOIN courses c ON c.id = s.course_id ORDER BY s.roll_no""").fetchall()
+               JOIN courses c ON c.id = s.course_id
+               WHERE instr(lower(s.name), lower(?)) OR instr(lower(s.roll_no), lower(?))
+               ORDER BY s.roll_no""", (query, query)).fetchall()
         courses = db().execute("SELECT * FROM courses ORDER BY code").fetchall()
-        return render_template("students.html", students=rows, courses=courses)
+        return render_template("students.html", students=rows, courses=courses, query=query)
 
     @app.post("/students")
     def add_student():

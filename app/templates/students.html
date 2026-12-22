@@ -11,6 +11,11 @@
   </select></label>
   <button>Add student</button>
 </form>
+<form class="row" role="search">
+  <label>Search by name or roll number <input type="search" name="q" maxlength="80" value="{{ query }}"></label>
+  <button>Search</button>
+  {% if query %}<a href="{{ url_for('students') }}">Clear search</a>{% endif %}
+</form>
 <table>
   <thead><tr><th>Roll number</th><th>Name</th><th>Course</th><th></th></tr></thead>
   <tbody>
@@ -19,7 +24,7 @@
     <td><form method="post" action="{{ url_for('delete_student', student_id=s.id) }}">
       <input type="hidden" name="csrf" value="{{ csrf_token() }}">
       <button class="quiet" aria-label="Delete {{ s.name }}">Delete</button></form></td></tr>
-  {% else %}<tr><td colspan="4">No students yet.</td></tr>
+  {% else %}<tr><td colspan="4">{{ "No students match your search." if query else "No students yet." }}</td></tr>
   {% endfor %}
   </tbody>
 </table>
