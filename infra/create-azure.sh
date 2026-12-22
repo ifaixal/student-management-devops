@@ -24,9 +24,12 @@ appId=$(az webapp show -g $rg -n "$app" --query id -o tsv)
 
 step "Identity for GitHub Actions (OIDC, no stored secret)"
 az identity create -g $rg -n id-github-actions -l $loc -o none
+# Repositories created after 15 July 2026 present a subject that includes numeric IDs.
+subject=$(curl -fsS "https://api.github.com/repos/$repo" | jq -r \
+  '"repo:\(.owner.login)@\(.owner.id)/\(.name)@\(.id):environment:production"')
 az identity federated-credential create -g $rg --identity-name id-github-actions -n github-production \
   --issuer https://token.actions.githubusercontent.com --audiences api://AzureADTokenExchange \
-  --subject "repo:$repo:environment:production" -o none
+  --subject "$subject" -o none
 ghPrincipal=$(az identity show -g $rg -n id-github-actions --query principalId -o tsv)
 
 step "Jenkins VM"
