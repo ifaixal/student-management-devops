@@ -15,7 +15,7 @@ pipeline {
            description: 'Leave empty for a normal build. To recover, enter a known-good image tag.')
   }
 
-  // DOCKER_IMAGE, RESOURCE_GROUP, WEBAPP_NAME and APP_URL are global variables
+  // DOCKER_IMAGE, DOCKERHUB_CREDENTIAL_ID, RESOURCE_GROUP, WEBAPP_NAME and APP_URL are global variables
   // set in Manage Jenkins > System, so the same file works for any environment.
 
   stages {
@@ -70,7 +70,7 @@ pipeline {
     stage('Publish image') {
       when { expression { !env.ROLLBACK } }
       steps {
-        withCredentials([usernamePassword(credentialsId: 'dockerhub',
+        withCredentials([usernamePassword(credentialsId: env.DOCKERHUB_CREDENTIAL_ID,
             usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_TOKEN')]) {
           sh '''
             echo "$DOCKER_TOKEN" | docker login -u "$DOCKER_USER" --password-stdin
